@@ -5,7 +5,6 @@ permissions:
   packages: write
 
 on:
-  workflow_dispatch:
   push:
     tags:
       - "*.*.*"
@@ -20,6 +19,7 @@ on:
 
 jobs:
   multiarch-build:
+    if: github.repository == 'btcpayserver/docker-gen' && startsWith(github.ref, 'refs/tags/')
     name: Build and publish ${{ matrix.base }} image
     strategy:
       matrix:

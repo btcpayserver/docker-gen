@@ -14,6 +14,8 @@ on:
 
 jobs:
   multiarch-build:
+    # This upstream-only convenience publisher must never publish from the fork.
+    if: github.repository == 'nginx-proxy/docker-gen'
     name: Build and publish ${{ matrix.base }} image with tag ${{ inputs.image_tag }}
     strategy:
       matrix:
