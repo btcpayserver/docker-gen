@@ -6,11 +6,7 @@ permissions:
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 0 * * 1"
   push:
-    branches:
-      - main
     tags:
       - "*.*.*"
     paths:
@@ -18,19 +14,18 @@ on:
       - ".github/workflows/build-publish.yml"
       - "app/docker-entrypoint.sh"
       - "Dockerfile.alpine"
-      - "Dockerfile.debian"
       - "go.mod"
       - "go.sum"
       - "**.go"
 
 jobs:
   multiarch-build:
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
     name: Build and publish ${{ matrix.base }} image
     strategy:
       matrix:
-        base: [alpine, debian]
+        base: [alpine]
     runs-on: ubuntu-latest
-    if: (github.event_name == 'schedule' && github.repository == 'nginx-proxy/docker-gen') || (github.event_name != 'schedule')
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -46,16 +41,14 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            ghcr.io/nginx-proxy/docker-gen
-            nginxproxy/docker-gen
-            jwilder/docker-gen
+            btcpayserver/docker-gen
           tags: |
             type=semver,pattern={{version}},enable=${{ matrix.base == 'alpine' }}
             type=semver,pattern={{major}}.{{minor}},enable=${{ matrix.base == 'alpine' }}
             type=semver,suffix=-debian,pattern={{version}},enable=${{ matrix.base == 'debian' }}
             type=semver,suffix=-debian,pattern={{major}}.{{minor}},enable=${{ matrix.base == 'debian' }}
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' && matrix.base == 'alpine' }}
-            type=raw,value=debian,enable=${{ github.ref == 'refs/heads/main' && matrix.base == 'debian' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' && matrix.base == 'alpine' }}
+            type=raw,value=debian,enable=${{ github.ref == 'refs/heads/master' && matrix.base == 'debian' }}
           labels: |
             org.opencontainers.image.authors=Nicolas Duchon <nicolas.duchon@gmail.com> (@buchdag), Jason Wilder
             org.opencontainers.image.version=${{ steps.docker-gen_version.outputs.VERSION }}
@@ -87,7 +80,7 @@ jobs:
         with:
           context: .
           build-args: DOCKER_GEN_VERSION=${{ steps.docker-gen_version.outputs.VERSION }}
-          platforms: linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64,linux/ppc64le,linux/s390x
+          platforms: linux/amd64,linux/arm/v7,linux/arm64
           file: Dockerfile.${{ matrix.base }}
           sbom: true
           push: true
