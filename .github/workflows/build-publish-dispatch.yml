@@ -14,10 +14,11 @@ on:
 
 jobs:
   multiarch-build:
+    if: github.ref == 'refs/heads/master'
     name: Build and publish ${{ matrix.base }} image with tag ${{ inputs.image_tag }}
     strategy:
       matrix:
-        base: [alpine, debian]
+        base: [alpine]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,7 +35,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            nginxproxy/docker-gen
+            btcpayserver/docker-gen
           tags: |
             type=raw,value=${{ inputs.image_tag }},enable=${{ matrix.base == 'alpine' }}
             type=raw,value=${{ inputs.image_tag }},suffix=-debian,enable=${{ matrix.base == 'debian' && inputs.image_tag != 'latest' }}
@@ -70,7 +71,7 @@ jobs:
         with:
           context: .
           build-args: DOCKER_GEN_VERSION=${{ steps.docker-gen_version.outputs.VERSION }}
-          platforms: linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64,linux/ppc64le,linux/s390x
+          platforms: linux/amd64,linux/arm/v7,linux/arm64
           file: Dockerfile.${{ matrix.base }}
           sbom: true
           push: true
